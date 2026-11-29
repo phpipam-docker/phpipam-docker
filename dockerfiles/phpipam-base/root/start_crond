@@ -39,4 +39,4 @@ echo "$CRON_S *  *  * /usr/bin/php /phpipam/functions/scripts/discoveryCheck.php
 echo "$CRON_S *  *  * /usr/bin/php /phpipam/functions/scripts/pingCheck.php"          >>/etc/crontabs/apache
 echo "$CRON_S *  *  * /usr/bin/php /phpipam/functions/scripts/resolveIPaddresses.php" >>/etc/crontabs/apache
 
-/usr/sbin/crond -f -l 8 -L /dev/stdout
+exec /usr/sbin/crond -f -l 8 -L /dev/stdout

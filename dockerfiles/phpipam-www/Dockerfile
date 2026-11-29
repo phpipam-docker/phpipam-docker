@@ -43,4 +43,4 @@ COPY --from=0 /etc/apache2/conf.d/phpipam.conf /etc/apache2/conf.d/phpipam.conf
 EXPOSE 80
 
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD /start_apache2
+CMD ["/start_apache2"]

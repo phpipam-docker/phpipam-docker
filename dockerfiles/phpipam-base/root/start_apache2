@@ -13,8 +13,8 @@ fi
 if [ -e "/phpipam/public/index.php" ]
 then
   # Start Apache
-  /usr/sbin/httpd -DFOREGROUND -c "Alias \"${IPAM_BASE:-/}\" \"/phpipam/public/\""
+  exec /usr/sbin/httpd -DFOREGROUND -c "Alias \"${IPAM_BASE:-/}\" \"/phpipam/public/\""
 else
  # Start Apache
-  /usr/sbin/httpd -DFOREGROUND -c "Alias \"${IPAM_BASE:-/}\" \"/phpipam/\""
+  exec /usr/sbin/httpd -DFOREGROUND -c "Alias \"${IPAM_BASE:-/}\" \"/phpipam/\""
 fi

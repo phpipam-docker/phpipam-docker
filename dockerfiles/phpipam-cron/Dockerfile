@@ -24,4 +24,4 @@ WORKDIR /phpipam
 
 # Run busybox crond
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD /start_crond
+CMD ["/start_crond"]
