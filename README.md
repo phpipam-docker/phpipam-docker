@@ -61,6 +61,8 @@ Save and edit the the below configuration as __docker-compose.yml__ and run `doc
 ```yaml
 # WARNING: Replace the example passwords with secure secrets.
 # WARNING: 'my_secret_phpipam_pass' and 'my_secret_mysql_root_pass'
+# NOTE:    Set both passwords before the first 'up -d'; they are only applied
+#          when the phpipam-db-data volume is empty. See "Database Passwords" below.
 
 version: '3'
 
@@ -101,9 +103,9 @@ services:
       - NET_RAW
 
   phpipam-mariadb:
-    image: mariadb:latest
+    image: mariadb:lts
     environment:
-      - MYSQL_ROOT_PASSWORD=my_secret_mysql_root_pass
+      - MARIADB_ROOT_PASSWORD=my_secret_mysql_root_pass
     restart: unless-stopped
     volumes:
       - phpipam-db-data:/var/lib/mysql
@@ -113,6 +115,23 @@ volumes:
   phpipam-logo:
   phpipam-ca:
 ```
+
+#### Database Passwords
+
+Two different passwords are involved in the deployment above, and they are created by two different containers:
+
+| Password | Set by | Variable |
+|----------|--------|----------|
+| MariaDB **root** password | The `mariadb` image, at first startup | `MARIADB_ROOT_PASSWORD` on the `phpipam-mariadb` service |
+| phpIPAM **database user** password (`phpipam` by default) | The phpIPAM installer page, which creates `phpipam@%` | `IPAM_DATABASE_PASS` on the `phpipam-www` and `phpipam-cron` services |
+
+Notes:
+
+- Use the `MARIADB_*` names with the official `mariadb` image. The `MYSQL_*` equivalents are still accepted for compatibility, but from MariaDB 10.6 upwards `MARIADB_*` takes precedence and is the documented spelling.
+- **Initialization variables only apply to an empty data directory.** If `/var/lib/mysql` (the `phpipam-db-data` volume) already contains a database, `MARIADB_ROOT_PASSWORD` and friends are ignored and pre-existing accounts are left untouched. Changing the password in `docker-compose.yml` afterwards does __not__ change it in the database and results in "Access denied for user" errors. Either reset the password inside the running database, or recreate the volume from scratch with `docker-compose -p phpIPAM down && docker volume rm phpIPAM_phpipam-db-data` (destructive).
+- Keep `IPAM_DATABASE_PASS` identical in **both** the `phpipam-www` and `phpipam-cron` services. The web container may appear healthy while cron silently fails to connect.
+- The phpIPAM database user is not created by the MariaDB container, so do not add `MARIADB_USER`/`MARIADB_PASSWORD`/`MARIADB_DATABASE` unless you also point `IPAM_DATABASE_USER`/`IPAM_DATABASE_NAME` at that pre-created user and set `IPAM_DISABLE_INSTALLER=1`. The default flow lets the phpIPAM installer create the schema and the `phpipam@%` account, which is why `IPAM_DATABASE_WEBHOST=%` is set.
+- Passwords can be supplied from files instead of the environment on both sides: `MARIADB_ROOT_PASSWORD_FILE=/run/secrets/...` for the database container, and `IPAM_DATABASE_PASS_FILE=/run/secrets/...` for phpIPAM (see Configuration below).
 
 ### Docker External MySQL Server
 
@@ -161,6 +180,12 @@ services:
 volumes:
   phpipam-logo:
   phpipam-ca:
+```
+
+The `existing_username`/`existing_password`/`existing_db_name` account must already exist on the database server with full privileges on `existing_db_name`, and it must be allowed to connect from the phpIPAM container hosts. If the phpIPAM installer is used to create the schema, also set `IPAM_DATABASE_WEBHOST` to the host(s) the user should be granted access from (or `%`). Verify the credentials before starting the stack:
+
+```bash
+docker run --rm -it mariadb:lts mariadb -h my.database.server -u existing_username -p
 ```
 
 ## Configuration
